@@ -37,15 +37,31 @@ class IronyImporter:
     def load_module(cls, name):
         if name in sys.modules:
             return sys.modules[name]
+        
+        file_path = name + ".irony"
+        if not os.path.isfile(file_path):
+            return None
+            
         mod = ModuleType(name)
         mod.__loader__ = cls
         mod.__name__ = name
-        mod.__file__ = name + ".irony"
+        mod.__file__ = file_path
+        
         try:
-            exec(xxtea.decrypt(open(mod.__file__, "rb").read(), KEY), mod.__dict__)
+            with open(file_path, "rb") as f:
+                encrypted_data = f.read()
+            
+            decrypted_data = xxtea.decrypt(encrypted_data, KEY)
+            if not decrypted_data:
+                print("Decryption failed for module:", name)
+                return None
+                
+            exec(decrypted_data, mod.__dict__)
+            
         except Exception as e:
-            print(e)
+            print("Error loading module {}: {}".format(name, e))
             return None
+            
         sys.modules[name] = mod
         return mod
 

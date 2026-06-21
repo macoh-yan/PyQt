@@ -223,7 +223,9 @@ class PluginManager(QObject):
             if self.jsonPlugin[mod]["Allow"]:
                 try:
                     self.load(mod)
-                except:
+                except Exception as e:
+                    errmsg = traceback.format_exc()
+                    print("Error loading plugin {}: {}".format(mod, errmsg))
                     continue
             else:
                 self.pluginsInfo["StartModule"][mod]["active"] = False
@@ -263,13 +265,21 @@ class PluginManager(QObject):
         try:
             className   = getattr(moduleObj, "className")
             pluginClass = getattr(moduleObj,  className )
-        except:
+        except AttributeError as e:
             self.pluginsInfo["StartModule"][mod]["active"]  = False
             errmsg = traceback.format_exc()  
             QMessageBox.information(self.__mw,
                                     "插件加载错误",
                                     "%s ,请在%s.py全局指定className值." % (errmsg, mod))
             return False            
+        except Exception as e:
+            self.pluginsInfo["StartModule"][mod]["active"]  = False
+            errmsg = traceback.format_exc()  
+            QMessageBox.information(self.__mw,
+                                    "插件加载错误",
+                                    "%s ,加载插件时发生未知错误." % errmsg)
+            return False
+            
         # 如果是替换对象需求 ,和初始化
             
         # 实例化类 
@@ -280,13 +290,18 @@ class PluginManager(QObject):
             self.pluginsInfo["StartModule"][mod]["active"]      = True
             self.pluginsInfo["StartModule"][mod]["pluginClass"] = pluginClass
             self.pluginsInfo["StartModule"][mod]["parent"]      = pluginObject.parent()
-        except:
-
+        except TypeError as e:
             self.pluginsInfo["StartModule"][mod]["active"]  = False
             errmsg = traceback.format_exc()  
             QMessageBox.information(self.__mw,
                                     "插件加载错误",
-                                    "%s ,请在%s.py全局指定className值." % (errmsg, mod))
+                                    "%s ,插件构造函数参数错误." % errmsg)
+        except Exception as e:
+            self.pluginsInfo["StartModule"][mod]["active"]  = False
+            errmsg = traceback.format_exc()  
+            QMessageBox.information(self.__mw,
+                                    "插件加载错误",
+                                    "%s ,实例化插件对象失败." % errmsg)
         
         if  not NeedRplace:
             #TODO:其他接口

@@ -21,5 +21,7 @@ import xxtea  # @UnresolvedImport
 KEY = base64.b85decode("HF5^hbNbOVOKM=(SB`7h")
 
 with open("src/test.py", "rb") as fi:
-    open("test.irony", "wb").write(xxtea.encrypt(fi.read(), KEY))
+    encrypted_data = xxtea.encrypt(fi.read(), KEY)
+    with open("test.irony", "wb") as fo:
+        fo.write(encrypted_data)
 print("ok")

@@ -41,9 +41,22 @@ class Dialog(QDialog, Ui_Dialog):
             self.setting.setValue("Model/model",text[i[-1]]+'()');#设置key和value，也就是参数和值  
     def getModel(self):
         if(self.setting.contains("Model/model")):   #此节点是否存在该数据
-            model = self.setting.value("Model/model")
-            exec('''self.qmodel=%s'''%(model))#python exec()执行字符串命令
-            print('2:', self.qmodel)
+            model_str = self.setting.value("Model/model")
+            try:
+                match = re.match(r'(\w+)\(\)', model_str)
+                if match:
+                    class_name = match.group(1)
+                    model_class = getattr(QtSql, class_name, None)
+                    if model_class and callable(model_class):
+                        self.qmodel = model_class()
+                        print('2:', self.qmodel)
+                    else:
+                        self.qmodel = QSqlTableModel()
+                else:
+                    self.qmodel = QSqlTableModel()
+            except Exception as e:
+                print("Error creating model:", e)
+                self.qmodel = QSqlTableModel()
         
 if __name__ == "__main__":
     import sys

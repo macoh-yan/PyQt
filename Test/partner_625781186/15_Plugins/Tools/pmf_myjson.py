@@ -119,15 +119,33 @@ def mfunc_AKrCVJson( key_name ,  data , self=None):
                 return
                 
             else:
-                # == == == 构造命令文本
-                cmd_txt = "datas"
+                # 安全地访问嵌套字典
+                nested_dict = datas
+                for key in key_name[:-1]:
+                    if key in nested_dict:
+                        nested_dict = nested_dict[key]
+                    else:
+                        msg = QMessageBox.warning(self, 
+                        '没有找到这个配置节点', 
+                        "请检查参数格式。\
+                        \n如果配置不来请清空配置文件。\n是否打开配置文件？",
+                        QMessageBox.Yes|QMessageBox.No, QMessageBox.No)
+                        
+                        if msg==QMessageBox.Yes:
+                            Popen(["write ", setting_flie])
+                        return
                 
-                for key in key_name:
-                    cmd_txt += (r'''["%s"]'''%key )
+                if key_name[-1] in nested_dict:
+                    nested_dict[key_name[-1]] = data
+                else:
+                    msg = QMessageBox.warning(self, 
+                    '没有找到这个配置节点', 
+                    "请检查参数格式。\
+                    \n如果配置不来请清空配置文件。\n是否打开配置文件？",
+                    QMessageBox.Yes|QMessageBox.No, QMessageBox.No)
                     
-                cmd_txt+='=data'
-                # == == == 执行命令文本 datas[key]=data
-                exec(cmd_txt)
+                    if msg==QMessageBox.Yes:
+                        Popen(["write ", setting_flie])
             
         mfunc_reDumpJson(f, datas)
 
